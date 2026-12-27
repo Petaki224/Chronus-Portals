@@ -1,0 +1,22 @@
+# Chronus Portals. The portals themselves are in portals.yml (made with /cportal create).
+
+# A player goes through a portal when they step into one of these blocks inside it.
+trigger-blocks:
+  - WATER
+  - STATIONARY_WATER
+
+# Water (and lava) inside a portal does not flow out of it.
+stop-flow: true
+
+# A player the switch fails for (Chronus refuses it, e.g. another Minecraft version) is pushed
+# back out of the portal after a second, this hard (0 = not at all).
+throwback: 0.7
+
+# Every player who joins (also back from another server) lands on the spawn of the main world,
+# not where they left: like EssentialsX spawn-on-join on a modern hub. Off: Bukkit's own
+# behaviour, the spot where they left (often inside the portal).
+spawn-on-join: false
+
+# It is always day (noon) in the normal worlds of this server: the clock is set back every
+# 5 seconds. Off: day and night as usual.
+always-day: false

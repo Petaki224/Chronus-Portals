@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!--
+      Chronus Portals: a Bukkit plugin (1.2.5-1.6.4) for portals that send a player to another
+      server of the Chronus network. Build: ./build.sh  ->  target/ChronusPortals.jar
+
+      Bukkit is not on Maven Central: it is compiled against as a local jar in ${deps.dir}
+      (build.sh puts a CraftBukkit 1.2.5 jar there; it is never bundled). WorldEdit is used
+      through reflection, so it is not needed to build.
+    -->
+    <groupId>chronus</groupId>
+    <artifactId>chronus-portals</artifactId>
+    <version>0.1.0</version>
+    <packaging>jar</packaging>
+
+    <properties>
+        <!-- Java 6 class files, built with a JDK 8: the oldest Java a legacy server may run on. -->
+        <maven.compiler.source>1.6</maven.compiler.source>
+        <maven.compiler.target>1.6</maven.compiler.target>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <deps.dir>${project.basedir}/deps</deps.dir>
+    </properties>
+
+    <dependencies>
+        <!-- Bukkit API, from a CraftBukkit 1.2.5 server jar: the oldest API, so it runs on all later ones. -->
+        <dependency>
+            <groupId>org.bukkit</groupId>
+            <artifactId>craftbukkit</artifactId>
+            <version>1.2.5-R5.1</version>
+            <scope>system</scope>
+            <systemPath>${deps.dir}/craftbukkit.jar</systemPath>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>ChronusPortals</finalName>
+        <resources>
+            <!-- Fills ${project.version} into plugin.yml. -->
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>true</filtering>
+            </resource>
+        </resources>
+    </build>
+</project>

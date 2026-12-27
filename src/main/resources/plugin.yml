@@ -1,0 +1,20 @@
+name: ChronusPortals
+main: chronus.portals.ChronusPortals
+version: ${project.version}
+description: Portals that send a player to another server of the Chronus network.
+softdepend: [WorldEdit]
+commands:
+  cportal:
+    description: Make, remove and list portals to other servers.
+    usage: |
+      /<command> create <name> <server>   (inside a WorldEdit selection)
+      /<command> remove <name>
+      /<command> list
+    permission: chronusportals.admin
+permissions:
+  chronusportals.admin:
+    description: Make and remove portals.
+    default: op
+  chronus.server:
+    description: Use Chronus's /server and /server <name> on this server (/hub and portals need nothing).
+    default: true
