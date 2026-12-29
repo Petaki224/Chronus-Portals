@@ -1,0 +1,68 @@
+# Builds on every push to main.
+# On a version tag (v0.2.0) it also checks that the tag matches pom.xml and makes a
+# GitHub release with ChronusPortals.jar.
+# A tag with a suffix (v0.2.0-rc.1) becomes a pre-release.
+
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # JDK 8: the jar is Java 6 bytecode, for old servers.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '8'
+          cache: maven
+
+      # CraftBukkit is not on Maven Central and is not in this repository. The jar is taken
+      # from an archive.org collection and checked against the md5 of the official Bukkit
+      # download page (archived 2012-08-03). It is only compiled against, never shipped.
+      - name: Cache CraftBukkit 1.2.5
+        id: craftbukkit
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: deps/craftbukkit.jar
+          key: craftbukkit-1.2.5-R5.1-3dc49a770af672a14f0d94cda333631e
+
+      - name: Download CraftBukkit 1.2.5
+        if: steps.craftbukkit.outputs.cache-hit != 'true'
+        run: |
+          command -v 7z >/dev/null || { sudo apt-get update -q && sudo apt-get install -y -q p7zip-full; }
+          curl -fsSL -o craftbukkit.7z "https://archive.org/download/taus-old-craftbukkit-collection/Tau%27s%20old%20craftbukkit%20collection.7z"
+          echo "acb0c1517a0488a7725f8b1b691983ddc4600a25  craftbukkit.7z" | sha1sum -c
+          mkdir -p deps
+          7z e -so craftbukkit.7z "Tau's old craftbukkit collection/release/1.2.5-R5.1_2266.jar" > deps/craftbukkit.jar
+          echo "3dc49a770af672a14f0d94cda333631e  deps/craftbukkit.jar" | md5sum -c
+          rm craftbukkit.7z
+
+      - name: Check the version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          pom=$(mvn -q -B help:evaluate -Dexpression=project.version -DforceStdout)
+          if [ "$pom" != "${GITHUB_REF_NAME#v}" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match the version in pom.xml ($pom)"
+            exit 1
+          fi
+
+      - name: Build
+        run: mvn -B package
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pre=; case $GITHUB_REF_NAME in *-*) pre=--prerelease ;; esac
+          gh release create "$GITHUB_REF_NAME" target/ChronusPortals.jar --verify-tag --title "$GITHUB_REF_NAME" --generate-notes $pre
