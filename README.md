@@ -2,7 +2,7 @@
 
 # ChronusPortals
 
-Portals to other servers of the Chronus network, like AdvancedPortals on a Velocity network: a box of water that sends whoever walks in to a server.
+Portals to other servers of the [Chronus](https://github.com/Petaki224/Chronus) network, like AdvancedPortals on a Velocity network: a box of water that sends whoever walks in to a server.
 
 ## Dependencies
 
@@ -45,7 +45,7 @@ Without WorldEdit, or from the console, give the world and two opposite corners:
 | Permission | Default | Gives |
 |---|---|---|
 | `chronusportals.admin` | ops | every `/cportal` command |
-| `chronus.server` | everyone | Chronus's `/server` and `/server <name>` on this server (see Permissions in the Chronus README) |
+| `chronus.server` | everyone | Chronus's `/server` and `/server <name>` on this server (see [Permissions](https://github.com/Petaki224/Chronus#permissions) in the Chronus README) |
 
 Going through a portal needs no permission: every player can. With a permission plugin, give `chronusportals.admin` to the groups that may build portals (groups with `*` already have it).
 
@@ -88,4 +88,4 @@ mvn package        # gives target/ChronusPortals.jar  (or ./build.sh: the same i
 
 ## License
 
-MIT, see [LICENSE](LICENSE). Part of Chronus, the proxy for Minecraft 1.2.5 to 1.6.4.
+Copyright (C) 2026 Evius. Licensed under the GNU General Public License v3.0, see [LICENSE](LICENSE). Part of [Chronus](https://github.com/Petaki224/Chronus), the proxy for Minecraft 1.2.5 to 1.6.4.
