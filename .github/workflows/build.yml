@@ -1,7 +1,12 @@
-# Builds on every push to main.
+# Builds on every push to main, with the tests.
 # On a version tag (v0.2.0) it also checks that the tag matches pom.xml and makes a
 # GitHub release with ChronusPortals.jar.
+# The release text is the part of CHANGELOG.md for that version; without it the build fails.
 # A tag with a suffix (v0.2.0-rc.1) becomes a pre-release.
+#
+# Two jobs: the build may only read the repository, so nothing it downloads (Maven plugins,
+# CraftBukkit) can change the repository or publish anything. Only the release job, which
+# runs for tags and runs no build tools, may write.
 
 name: Build
 
@@ -11,13 +16,15 @@ on:
     tags: ['v*']
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # JDK 8: the jar is Java 6 bytecode, for old servers.
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -27,14 +34,14 @@ jobs:
           cache: maven
 
       # CraftBukkit is not on Maven Central and is not in this repository. The jar is taken
-      # from an archive.org collection and checked against the md5 of the official Bukkit
-      # download page (archived 2012-08-03). It is only compiled against, never shipped.
+      # from an archive.org collection; it matches the md5 of the official Bukkit download page
+      # (archived 2012-08-03). It is only compiled against, never shipped.
       - name: Cache CraftBukkit 1.2.5
         id: craftbukkit
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: deps/craftbukkit.jar
-          key: craftbukkit-1.2.5-R5.1-3dc49a770af672a14f0d94cda333631e
+          key: craftbukkit-1.2.5-R5.1-564ec7165be062a9df0120754aecf1bea2ead5eff99ec8fa249f3db22b0386ca
 
       - name: Download CraftBukkit 1.2.5
         if: steps.craftbukkit.outputs.cache-hit != 'true'
@@ -44,25 +51,61 @@ jobs:
           echo "acb0c1517a0488a7725f8b1b691983ddc4600a25  craftbukkit.7z" | sha1sum -c
           mkdir -p deps
           7z e -so craftbukkit.7z "Tau's old craftbukkit collection/release/1.2.5-R5.1_2266.jar" > deps/craftbukkit.jar
-          echo "3dc49a770af672a14f0d94cda333631e  deps/craftbukkit.jar" | md5sum -c
           rm craftbukkit.7z
+
+      # Every time, also for the cached jar: it is on the compiler's classpath.
+      - name: Check CraftBukkit 1.2.5
+        run: echo "564ec7165be062a9df0120754aecf1bea2ead5eff99ec8fa249f3db22b0386ca  deps/craftbukkit.jar" | sha256sum -c
 
       - name: Check the version
         if: startsWith(github.ref, 'refs/tags/')
         run: |
-          pom=$(mvn -q -B help:evaluate -Dexpression=project.version -DforceStdout)
+          pom=$(mvn -q -B org.apache.maven.plugins:maven-help-plugin:3.6.0:evaluate -Dexpression=project.version -DforceStdout)
           if [ "$pom" != "${GITHUB_REF_NAME#v}" ]; then
             echo "::error::Tag $GITHUB_REF_NAME does not match the version in pom.xml ($pom)"
             exit 1
           fi
 
+      # The release text is this version's part of CHANGELOG.md (the lines under "## <version>").
+      # Without such a part there is no release.
+      - name: Release notes
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          mkdir -p target
+          awk -v v="${GITHUB_REF_NAME#v}" '/^## / { if (found) exit; found = ($2 == v); next } found' CHANGELOG.md > target/release-notes.md
+          if ! grep -q '[^[:space:]]' target/release-notes.md; then
+            echo "::error::CHANGELOG.md has no part for ${GITHUB_REF_NAME#v} (a line '## ${GITHUB_REF_NAME#v}' with the changes under it)"
+            exit 1
+          fi
+
+      # Runs the unit tests too; a failing test stops the build and the release.
       - name: Build
         run: mvn -B package
 
-      - name: Release
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: startsWith(github.ref, 'refs/tags/')
+        with:
+          name: portals-jar
+          path: |
+            target/ChronusPortals.jar
+            target/release-notes.md
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: portals-jar
+          path: target
+
+      - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           pre=; case $GITHUB_REF_NAME in *-*) pre=--prerelease ;; esac
-          gh release create "$GITHUB_REF_NAME" target/ChronusPortals.jar --verify-tag --title "$GITHUB_REF_NAME" --generate-notes $pre
+          gh release create "$GITHUB_REF_NAME" target/ChronusPortals.jar --repo "$GITHUB_REPOSITORY" --verify-tag --title "$GITHUB_REF_NAME" --notes-file target/release-notes.md $pre

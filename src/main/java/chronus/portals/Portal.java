@@ -19,10 +19,13 @@ final class Portal {
     }
 
     boolean contains(Block block) {
-        return block.getWorld().getName().equals(world)
-                && block.getX() >= minX && block.getX() <= maxX
-                && block.getY() >= minY && block.getY() <= maxY
-                && block.getZ() >= minZ && block.getZ() <= maxZ;
+        return contains(block.getWorld().getName(), block.getX(), block.getY(), block.getZ());
+    }
+
+    /** Whether the block at these coordinates is inside the box, without fetching the block. */
+    boolean contains(String world, int x, int y, int z) {
+        return x >= minX && x <= maxX && y >= minY && y <= maxY && z >= minZ && z <= maxZ
+                && this.world.equals(world);
     }
 
     String corners() {
